@@ -1,0 +1,2891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rajput Managers — Dispatch &amp; Commission Management Dashboard</title>
+
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Exact Required CDN Libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg-base: #060b16;
+      --bg-surface: rgba(15, 23, 42, 0.74);
+      --bg-surface-solid: #0f172a;
+      --bg-surface-elevated: rgba(30, 41, 59, 0.72);
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.30);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --cyan: #22d3ee;
+      --cyan-dark: #0891b2;
+      --emerald: #34d399;
+      --emerald-dark: #059669;
+      --amber: #fbbf24;
+      --amber-dark: #d97706;
+      --rose: #fb7185;
+      --rose-dark: #e11d48;
+      --violet: #a78bfa;
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --shadow-card: 0 18px 45px rgba(0, 0, 0, 0.42);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(34, 211, 238, 0.12), transparent 34%),
+        radial-gradient(circle at 88% 12%, rgba(167, 139, 250, 0.11), transparent 32%),
+        radial-gradient(circle at 50% 95%, rgba(52, 211, 153, 0.09), transparent 40%),
+        var(--bg-base);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px 18px 60px;
+    }
+
+    /* Glass Panel */
+    .glass-panel {
+      background: var(--bg-surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      padding: 22px;
+      margin-bottom: 20px;
+    }
+
+    /* Header */
+    .top-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 22px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-logo {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #06b6d4, #6366f1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.15rem;
+      color: #fff;
+      box-shadow: 0 8px 24px rgba(6, 182, 212, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #fff;
+    }
+
+    .brand-subtitle {
+      margin: 2px 0 0;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Terminal Switcher */
+    .terminal-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(2, 6, 23, 0.65);
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+    }
+
+    .terminal-switcher label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--cyan);
+    }
+
+    .terminal-switcher select {
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 700;
+      outline: none;
+      cursor: pointer;
+      color-scheme: dark;
+    }
+
+    .terminal-switcher select option {
+      background: #0f172a;
+      color: #f1f5f9;
+    }
+
+    .date-picker-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(2, 6, 23, 0.65);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+    }
+
+    .date-picker-wrap label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+    }
+
+    .date-picker-wrap input[type="date"] {
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      outline: none;
+      color-scheme: dark;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      padding: 9px 14px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.76rem;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #06b6d4, #2563eb);
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(6, 182, 212, 0.28);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.25);
+    }
+
+    .btn-amber {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #0b1120;
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.26);
+    }
+
+    .btn-secondary {
+      background: rgba(30, 41, 59, 0.88);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(51, 65, 85, 0.92);
+    }
+
+    .btn-danger {
+      background: rgba(225, 29, 72, 0.16);
+      color: #fda4af;
+      border-color: rgba(251, 113, 133, 0.35);
+    }
+
+    .btn-danger:hover {
+      background: rgba(225, 29, 72, 0.28);
+    }
+
+    /* Section Headings */
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-desc {
+      margin: 3px 0 0;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+    }
+
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--accent, var(--cyan));
+    }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .kpi-value {
+      font-size: 1.48rem;
+      font-weight: 800;
+      color: #fff;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-sub {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Filter Pills */
+    .filter-pills {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: rgba(2, 6, 23, 0.55);
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .filter-pill {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+
+    .filter-pill.active {
+      background: linear-gradient(135deg, #0891b2, #4f46e5);
+      color: #fff;
+    }
+
+    /* Schedule Board */
+    .schedule-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .slot-chip {
+      text-align: left;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      color: var(--text-primary);
+      font-family: inherit;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .slot-chip:hover {
+      border-color: rgba(34, 211, 238, 0.5);
+      transform: translateY(-1px);
+    }
+
+    .slot-chip.active {
+      border-color: var(--cyan);
+      background: rgba(8, 145, 178, 0.2);
+      box-shadow: 0 0 0 1px rgba(34, 211, 238, 0.35);
+    }
+
+    .slot-chip.dispatched {
+      border-color: rgba(52, 211, 153, 0.58);
+      background: linear-gradient(145deg, rgba(6, 78, 59, 0.32), rgba(15, 23, 42, 0.88));
+      box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.18), 0 8px 20px rgba(16, 185, 129, 0.12);
+    }
+
+    .badge-saved-glow {
+      background: rgba(16, 185, 129, 0.22);
+      color: #6ee7b7;
+      border: 1px solid rgba(52, 211, 153, 0.55);
+      box-shadow: 0 0 10px rgba(52, 211, 153, 0.25);
+    }
+
+    .slot-saved-meta {
+      font-size: 0.71rem;
+      font-weight: 700;
+      color: #6ee7b7;
+      background: rgba(6, 78, 59, 0.38);
+      border: 1px solid rgba(52, 211, 153, 0.28);
+      border-radius: 7px;
+      padding: 3px 7px;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .fare-rate-tag {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: var(--cyan);
+      background: rgba(34, 211, 238, 0.12);
+      border: 1px solid rgba(34, 211, 238, 0.28);
+      border-radius: 6px;
+      padding: 1px 6px;
+    }
+
+    .fare-rate-tag.fallback {
+      color: var(--amber);
+      background: rgba(251, 191, 36, 0.14);
+      border-color: rgba(251, 191, 36, 0.32);
+    }
+
+    .schedule-completion-bar {
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 11px 14px;
+      margin-bottom: 14px;
+    }
+
+    .quick-chip-btn {
+      border: 1px solid var(--border-strong);
+      background: rgba(30, 41, 59, 0.75);
+      color: #e2e8f0;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .quick-chip-btn:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: rgba(8, 145, 178, 0.15);
+    }
+
+    /* Professional Dispatch Form Grid & Dark Controls */
+    .bus-top-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+      padding: 16px;
+      background: rgba(2, 6, 23, 0.42);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      height: 42px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      padding: 0 12px;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+      color-scheme: dark;
+    }
+
+    .field input:hover,
+    .field select:hover {
+      border-color: rgba(148, 163, 184, 0.5);
+    }
+
+    .field input:focus,
+    .field select:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.16);
+      background: rgba(15, 23, 42, 1);
+    }
+
+    .field input::placeholder {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* Segmented Commission Mode Toggle */
+    .comm-mode-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      height: 42px;
+      padding: 4px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+    }
+
+    .comm-mode-toggle button {
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .comm-mode-toggle button:hover {
+      color: #fff;
+    }
+
+    .comm-mode-toggle button.active {
+      background: linear-gradient(135deg, #06b6d4, #2563eb);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(6, 182, 212, 0.3);
+    }
+
+    /* Quick Destination Bar */
+    .quick-chips-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding: 10px 14px;
+      background: rgba(2, 6, 23, 0.32);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    .badge-m {
+      background: rgba(34, 211, 238, 0.16);
+      color: var(--cyan);
+      border: 1px solid rgba(34, 211, 238, 0.38);
+    }
+
+    .badge-gt {
+      background: rgba(251, 191, 36, 0.16);
+      color: var(--amber);
+      border: 1px solid rgba(251, 191, 36, 0.38);
+    }
+
+    .badge-class {
+      background: rgba(167, 139, 250, 0.16);
+      color: var(--violet);
+      border: 1px solid rgba(167, 139, 250, 0.35);
+    }
+
+    .badge-done {
+      background: rgba(52, 211, 153, 0.16);
+      color: var(--emerald);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+
+    .badge-new {
+      background: rgba(244, 63, 94, 0.18);
+      color: #fda4af;
+      border: 1px solid rgba(251, 113, 133, 0.4);
+    }
+
+    .badge-nill {
+      background: rgba(148, 163, 184, 0.18);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.42);
+    }
+
+    .slot-chip.nill-slot {
+      border-color: rgba(148, 163, 184, 0.48);
+      background: linear-gradient(145deg, rgba(51, 65, 85, 0.35), rgba(15, 23, 42, 0.88));
+    }
+
+    /* Manager Login Gate Overlay */
+    .login-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(34, 211, 238, 0.16), transparent 40%),
+        radial-gradient(circle at 80% 80%, rgba(167, 139, 250, 0.14), transparent 40%),
+        #060b16;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .login-overlay.hidden {
+      display: none;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 32px 28px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
+    }
+
+    .login-error {
+      color: #fda4af;
+      font-size: 0.78rem;
+      font-weight: 700;
+      min-height: 1.1rem;
+      margin-top: 4px;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+      font-size: 0.84rem;
+    }
+
+    .data-table th,
+    .data-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+      font-size: 0.84rem;
+    }
+
+    .data-table th,
+    .data-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    .data-table th {
+      font-size: 0.71rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      background: rgba(15, 23, 42, 0.92);
+    }
+
+    .data-table tfoot td {
+      font-weight: 800;
+      background: rgba(30, 41, 59, 0.75);
+      border-bottom: none;
+    }
+
+    .data-table input {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      color: var(--text-primary);
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 0.83rem;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .data-table input:focus {
+      border-color: var(--cyan);
+    }
+
+    .mono {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+
+    .text-emerald { color: var(--emerald); }
+    .text-amber { color: var(--amber); }
+    .text-cyan { color: var(--cyan); }
+    .text-rose { color: var(--rose); }
+
+    .row-remove-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      background: rgba(225, 29, 72, 0.14);
+      color: #fda4af;
+      cursor: pointer;
+      font-weight: 800;
+    }
+
+    .row-remove-btn:hover {
+      background: rgba(225, 29, 72, 0.28);
+    }
+
+    /* Progress Bar */
+    .progress-box {
+      margin-top: 14px;
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+
+    .progress-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .progress-track {
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(51, 65, 85, 0.65);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #06b6d4, #34d399);
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+
+    .progress-fill.over {
+      background: linear-gradient(90deg, #f43f5e, #fb7185);
+    }
+
+    .form-footer-bar {
+      margin-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .form-summary-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .summary-pill {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border-subtle);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    /* Collapsible Bus Cards */
+    .bus-cards-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .bus-card {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .bus-card-header {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-family: inherit;
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .bus-card-header:hover {
+      background: rgba(30, 41, 59, 0.5);
+    }
+
+    .bus-card-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .bus-no-tag {
+      font-size: 1rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .bus-card-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .bus-card-body {
+      display: none;
+      padding: 0 16px 16px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .bus-card.open .bus-card-body {
+      display: block;
+      padding-top: 14px;
+    }
+
+    /* Matrix Register Table */
+    .matrix-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 18px 0 10px;
+    }
+
+    .matrix-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+
+    .matrix-table th,
+    .matrix-table td {
+      border: 1px solid var(--border-subtle);
+      padding: 8px 10px;
+      text-align: center;
+    }
+
+    .matrix-table thead th {
+      background: rgba(15, 23, 42, 0.96);
+      color: #fff;
+      font-weight: 800;
+    }
+
+    .matrix-table .sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: #0d1526;
+      text-align: left;
+      font-weight: 700;
+      min-width: 185px;
+      border-right: 2px solid var(--border-strong);
+    }
+
+    .matrix-table thead .sticky-col {
+      z-index: 3;
+      background: #09101f;
+    }
+
+    .matrix-table tfoot td {
+      background: rgba(30, 41, 59, 0.9);
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .matrix-table tfoot .sticky-col {
+      background: #162238;
+    }
+
+    /* History Panel */
+    .history-panel {
+      display: none;
+    }
+
+    .history-panel.open {
+      display: block;
+    }
+
+    .history-filters {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+      gap: 10px;
+      align-items: end;
+      margin-bottom: 16px;
+    }
+
+    .history-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+      gap: 12px;
+    }
+
+    .history-date-card {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .history-date-card:hover {
+      border-color: var(--cyan);
+      transform: translateY(-2px);
+    }
+
+    .history-date-card.active-date {
+      border-color: var(--emerald);
+      background: rgba(5, 150, 105, 0.14);
+    }
+
+    /* Modals (Properly Hidden by Default) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 420px;
+      background: #0f172a;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-box.modal-wide {
+      max-width: 940px;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      padding: 22px 24px;
+    }
+
+    .modal-scroll {
+      overflow-y: auto;
+      margin-top: 12px;
+      padding-right: 4px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .fare-section-label {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      margin: 14px 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .fare-na {
+      color: var(--text-muted);
+    }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 1200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toast {
+      background: #0f172a;
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--cyan);
+      color: #fff;
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .toast.success { border-left-color: var(--emerald); }
+    .toast.warning { border-left-color: var(--amber); }
+    .toast.danger { border-left-color: var(--rose); }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 18px;
+      color: var(--text-secondary);
+      font-size: 0.88rem;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1180px) {
+      .kpi-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .bus-top-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 760px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .bus-top-grid {
+        grid-template-columns: 1fr;
+      }
+      .history-filters {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- ==================== MANAGER LOGIN GATE ==================== -->
+  <div class="login-overlay" id="login-overlay" role="dialog" aria-modal="true" aria-labelledby="login-title">
+    <form class="login-card" id="login-form">
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:20px;">
+        <div class="brand-logo">RM</div>
+        <div>
+          <h2 id="login-title" style="margin:0; font-size:1.25rem; color:#fff;">Rajput Managers</h2>
+          <p style="margin:2px 0 0; font-size:0.78rem; color:var(--text-secondary);">Authorized Manager Login</p>
+        </div>
+      </div>
+
+      <div class="field" style="margin-bottom:14px;">
+        <label for="login-user">Username</label>
+        <input type="text" id="login-user" placeholder="Enter username" autocomplete="username" required />
+      </div>
+
+      <div class="field" style="margin-bottom:6px;">
+        <label for="login-pass">Password</label>
+        <input type="password" id="login-pass" placeholder="Enter password" autocomplete="current-password" required />
+      </div>
+
+      <div class="login-error" id="login-error"></div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%; margin-top:12px; height:42px; font-size:0.9rem;">
+        🔒 Sign In to Dashboard
+      </button>
+    </form>
+  </div>
+
+  <div class="app-shell">
+
+    <!-- ==================== 1. TOP HEADER BAR ==================== -->
+    <header class="glass-panel top-header">
+      <div class="brand-group">
+        <div class="brand-logo">RM</div>
+        <div>
+          <h1 class="brand-title">Rajput Managers</h1>
+          <p class="brand-subtitle" id="active-terminal-subtitle">Terminal: Alam Chowk • Dispatch &amp; Commission Dashboard</p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div class="terminal-switcher">
+          <label for="active-terminal">Terminal</label>
+          <select id="active-terminal">
+            <option value="alam-chowk">Alam Chowk</option>
+            <option value="chand-qila">Chand Qila</option>
+          </select>
+        </div>
+        <div class="date-picker-wrap">
+          <label for="active-date">Date</label>
+          <input type="date" id="active-date" />
+        </div>
+        <button type="button" class="btn btn-secondary" id="btn-jump-today">📅 Today</button>
+        <button type="button" class="btn btn-secondary" id="btn-open-fare-chart">📋 Fare Chart</button>
+        <button type="button" class="btn btn-secondary" id="btn-toggle-history">🗂️ History / Old Records</button>
+        <button type="button" class="btn btn-secondary" id="btn-export-xlsx">📊 Export Excel (.xlsx)</button>
+        <button type="button" class="btn btn-secondary" id="btn-export-csv">📥 Matrix CSV</button>
+        <button type="button" class="btn btn-amber" id="btn-download-pdf">📄 Download PDF Report</button>
+        <button type="button" class="btn btn-danger" id="btn-clear-day">🗑️ Clear Day</button>
+        <button type="button" class="btn btn-secondary" id="btn-logout">🚪 Logout</button>
+      </div>
+    </header>
+
+    <!-- ==================== 2. HISTORY / OLD RECORDS PANEL ==================== -->
+    <section class="glass-panel history-panel" id="history-panel">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">🗂️ History / Old Records Archive</h2>
+          <p class="section-desc">Filter saved dispatch dates by date range or bus number. Click any date card to load it.</p>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-close-history">✕ Close Panel</button>
+      </div>
+
+      <div class="history-filters">
+        <div class="field">
+          <label for="hist-from">From Date</label>
+          <input type="date" id="hist-from" />
+        </div>
+        <div class="field">
+          <label for="hist-to">To Date</label>
+          <input type="date" id="hist-to" />
+        </div>
+        <div class="field">
+          <label for="hist-bus">Bus Number Search</label>
+          <input type="text" id="hist-bus" placeholder="e.g., RJM-104" />
+        </div>
+        <button type="button" class="btn btn-secondary" id="btn-hist-reset">Reset</button>
+      </div>
+
+      <div class="history-cards-grid" id="history-cards-grid"></div>
+    </section>
+
+    <!-- ==================== 3. LIVE KPI SUMMARY CARDS ==================== -->
+    <section class="kpi-grid" aria-label="Daily KPIs">
+      <div class="kpi-card" style="--accent: #22d3ee;">
+        <div class="kpi-label">Total Buses Dispatched</div>
+        <div class="kpi-value" id="kpi-buses">0</div>
+        <div class="kpi-sub" id="kpi-buses-sub">M: 0 • GT: 0</div>
+      </div>
+      <div class="kpi-card" style="--accent: #a78bfa;">
+        <div class="kpi-label">Total Passengers</div>
+        <div class="kpi-value" id="kpi-pax">0</div>
+        <div class="kpi-sub">All destinations combined</div>
+      </div>
+      <div class="kpi-card" style="--accent: #34d399;">
+        <div class="kpi-label">Total Cash Collected</div>
+        <div class="kpi-value text-emerald" id="kpi-cash">Rs. 0</div>
+        <div class="kpi-sub">Gross fare collection</div>
+      </div>
+      <div class="kpi-card" style="--accent: #fbbf24;">
+        <div class="kpi-label">Total Commission Earned</div>
+        <div class="kpi-value text-amber" id="kpi-comm">Rs. 0</div>
+        <div class="kpi-sub">All passengers &amp; buses</div>
+      </div>
+      <div class="kpi-card" style="--accent: #38bdf8;">
+        <div class="kpi-label">Net Cash (After Comm.)</div>
+        <div class="kpi-value text-cyan" id="kpi-net">Rs. 0</div>
+        <div class="kpi-sub">Cash − Commission</div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. 17+ DEPARTURE DAILY SCHEDULE BOARD ==================== -->
+    <section class="glass-panel" id="schedule-section">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">🕒 Daily Departure Schedule Board (18 Slots)</h2>
+          <p class="section-desc">Includes 06:30 AM, new 08:00 AM M &amp; 12:30 PM M, and 01:30 PM M (updated from 02:20 PM). Click any chip to load into the Bus Entry Form.</p>
+        </div>
+        <div class="filter-pills" id="schedule-filter-pills">
+          <button type="button" class="filter-pill active" data-filter="all">All</button>
+          <button type="button" class="filter-pill" data-filter="M">M — Motorway</button>
+          <button type="button" class="filter-pill" data-filter="GT">GT — G.T. Road</button>
+        </div>
+      </div>
+
+      <div class="schedule-completion-bar">
+        <div class="progress-meta" style="margin-bottom:6px;">
+          <span id="schedule-completion-label">0 / 18 Times Entered — 18 pending</span>
+          <span id="schedule-completion-pct" class="text-emerald">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="schedule-completion-fill" style="width:0%;"></div>
+        </div>
+      </div>
+
+      <div class="schedule-grid" id="schedule-grid"></div>
+    </section>
+
+    <!-- ==================== 5. ONE-BUS-AT-A-TIME DISPATCH ENTRY FORM ==================== -->
+    <section class="glass-panel" id="entry-panel">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title" id="entry-form-title">🚌 Enter Bus Dispatch (One Bus at a Time)</h2>
+          <p class="section-desc">Pick a time slot, bus class (auto-fills fares), vehicle number, and target passenger count, then add destination rows.</p>
+        </div>
+        <span class="badge badge-m" id="active-route-badge">M — Motorway</span>
+      </div>
+
+      <form id="bus-dispatch-form">
+        <div class="bus-top-grid">
+          <div class="field">
+            <label for="slot-select">Selected Time Slot</label>
+            <select id="slot-select"></select>
+          </div>
+          <div class="field">
+            <label for="route-type-select">Route Type</label>
+            <select id="route-type-select">
+              <option value="M">M — Motorway</option>
+              <option value="GT">GT — G.T. Road</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="bus-class-select">Bus Class (Auto-Fare)</label>
+            <select id="bus-class-select">
+              <option value="Executive">Executive (ایگزیکٹو)</option>
+              <option value="Business">Business (بزنس)</option>
+              <option value="GT">GT Road (جی ٹی روڈ)</option>
+              <option value="Sleeper">Sleeper (سلیپر)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="bus-number">Vehicle / Bus Number *</label>
+            <input type="text" id="bus-number" placeholder="e.g., RJM-104" required />
+          </div>
+          <div class="field">
+            <label for="bus-target-pax">Target Total Pax *</label>
+            <input type="number" id="bus-target-pax" min="1" max="120" value="8" required />
+          </div>
+          <div class="field">
+            <label>Commission Mode</label>
+            <div class="comm-mode-toggle" role="group" aria-label="Commission Mode">
+              <button type="button" id="mode-rs" class="active">Rs. / Pax</button>
+              <button type="button" id="mode-pct">% of Fare</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Destination Add Buttons -->
+        <div class="quick-chips-bar" id="quick-dest-chips"></div>
+
+        <!-- Dynamic Destination Breakdown Table -->
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width: 30%;">Destination (English + اردو)</th>
+                <th style="width: 10%;">Pax</th>
+                <th style="width: 14%;">Fare / Pax (Rs.)</th>
+                <th style="width: 14%;" id="comm-col-header">Comm / Pax (Rs.)</th>
+                <th style="width: 13%;">Row Cash</th>
+                <th style="width: 13%;">Row Comm.</th>
+                <th style="width: 6%; text-align:center;">Del</th>
+              </tr>
+            </thead>
+            <tbody id="dest-rows-tbody"></tbody>
+          </table>
+        </div>
+
+        <!-- Datalist of all 20 official cities -->
+        <datalist id="all-cities-datalist"></datalist>
+
+        <!-- Live Passenger Progress Bar -->
+        <div class="progress-box">
+          <div class="progress-meta">
+            <span id="progress-label">0 / 8 assigned — 8 remaining</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-add-dest-row">+ Add Destination Row</button>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+        </div>
+
+        <!-- Footer Totals & Submit -->
+        <div class="form-footer-bar">
+          <div class="form-summary-pills">
+            <span class="summary-pill">Pax: <span id="form-sum-pax" class="text-cyan">0</span></span>
+            <span class="summary-pill">Cash: <span id="form-sum-cash" class="text-emerald">Rs. 0</span></span>
+            <span class="summary-pill">One Bus Comm.: <span id="form-sum-comm" class="text-amber">Rs. 0</span></span>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-secondary" id="btn-mark-nill">🚫 Mark as Nill (No Pax)</button>
+            <button type="button" class="btn btn-secondary" id="btn-reset-form">↺ Reset Form</button>
+            <button type="submit" class="btn btn-emerald" id="btn-save-bus">💾 Save Bus Dispatch</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- ==================== 6. BUS-BY-BUS COLLAPSIBLE CARDS ==================== -->
+    <section class="glass-panel">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">🧾 Bus-by-Bus Dispatches</h2>
+          <p class="section-desc">Click any saved bus card to expand its destination breakdown and One-Bus Commission Total.</p>
+        </div>
+        <span class="badge badge-done" id="saved-buses-count">0 Buses</span>
+      </div>
+      <div class="bus-cards-list" id="bus-cards-list"></div>
+    </section>
+
+    <!-- ==================== 7. WHOLE-DAY REPORT & MATRIX REGISTER PREVIEW ==================== -->
+    <section class="glass-panel">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">📊 Whole-Day Consolidated Report &amp; Live Matrix Register</h2>
+          <p class="section-desc">Handwritten-style register preview: Destinations in Column A, Times in Row 1, Bus No. in Row 2, P / C sub-columns in Row 3.</p>
+        </div>
+        <div class="filter-pills" id="matrix-mode-toggle">
+          <button type="button" class="filter-pill active" data-matrix-mode="active">Active Buses Only</button>
+          <button type="button" class="filter-pill" data-matrix-mode="all">Show All Times</button>
+        </div>
+      </div>
+
+      <div class="table-wrap" style="margin-bottom: 20px;">
+        <table class="matrix-table" id="matrix-preview-table">
+          <thead id="matrix-thead"></thead>
+          <tbody id="matrix-tbody"></tbody>
+          <tfoot id="matrix-tfoot"></tfoot>
+        </table>
+      </div>
+
+      <h3 class="section-title" style="font-size:0.95rem; margin-bottom:10px;">Destination-Wise Whole-Day Totals</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Destination</th>
+              <th>Total Passengers</th>
+              <th>Total Cash (Rs.)</th>
+              <th>Total Commission (Rs.)</th>
+              <th>Net Cash (Rs.)</th>
+            </tr>
+          </thead>
+          <tbody id="whole-day-dest-tbody"></tbody>
+          <tfoot id="whole-day-dest-tfoot"></tfoot>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Official Fare Chart Modal (Hidden by Default) -->
+  <div class="modal-backdrop" id="fare-chart-modal" role="dialog" aria-modal="true" aria-labelledby="fare-modal-title">
+    <div class="modal-box modal-wide">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; padding-bottom:12px; border-bottom:1px solid var(--border-subtle);">
+        <div>
+          <h3 id="fare-modal-title" style="margin:0; font-size:1.15rem;">📋 Official Fare Chart — Rajput Managers</h3>
+          <p style="margin:2px 0 0; font-size:0.8rem; color:var(--text-secondary);">All 20 Punjab &amp; Sindh destinations with Executive, Business, GT Road &amp; Sleeper fares (PKR).</p>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-close-fare-chart">✕ Close</button>
+      </div>
+      <div class="modal-scroll" id="fare-chart-body"></div>
+    </div>
+  </div>
+
+  <!-- Custom Confirm Action Modal (Hidden by Default) -->
+  <div class="modal-backdrop" id="confirm-modal" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <h3 id="confirm-title" style="margin:0 0 8px;">Confirm Action</h3>
+      <p id="confirm-message" style="margin:0; font-size:0.88rem; color:var(--text-secondary);">Are you sure?</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="confirm-cancel">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirm-ok">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         1. DATA CONSTANTS: 20-DESTINATION FARE CHART & DAILY SCHEDULE
+         ===================================================================== */
+      const FARE_CHART = [
+        // Punjab
+        { region: 'Punjab', label: 'Bahawalpur (بہاولپور)', aliases: ['bahawalpur', 'بہاولپور', 'bwp'], Executive: 3100, Business: 3900, GT: null, Sleeper: null },
+        { region: 'Punjab', label: 'Lodhran (لودھراں)', aliases: ['lodhran', 'لودھراں', 'ldh'], Executive: 3100, Business: 3900, GT: null, Sleeper: null },
+        { region: 'Punjab', label: 'Basti Malook (بستی ملوک)', aliases: ['basti malook', 'بستی ملوک', 'basti'], Executive: 2800, Business: 3600, GT: null, Sleeper: null },
+        { region: 'Punjab', label: 'Panj Faiz (پنج فیض)', aliases: ['panj faiz', 'پنج فیض', 'panjfaiz'], Executive: 2800, Business: 3600, GT: null, Sleeper: null },
+        { region: 'Punjab', label: 'Lar (لاڑ)', aliases: ['lar', 'لاڑ'], Executive: 2800, Business: 3600, GT: null, Sleeper: null },
+        { region: 'Punjab', label: 'Multan (ملتان)', aliases: ['multan', 'ملتان', 'mlt', 'mtn'], Executive: 2550, Business: 3150, GT: 2220, Sleeper: null },
+        { region: 'Punjab', label: 'Khanewal (خانیوال)', aliases: ['khanewal', 'خانیوال', 'kanewal', 'kwl'], Executive: 2550, Business: 3150, GT: 2220, Sleeper: null },
+        { region: 'Punjab', label: 'Mian Channu (میاں چنوں)', aliases: ['mian channu', 'میاں چنوں', 'mianchannu'], Executive: null, Business: null, GT: 2110, Sleeper: null },
+        { region: 'Punjab', label: 'Chichawatni (چیچہ وطنی)', aliases: ['chichawatni', 'چیچہ وطنی'], Executive: null, Business: null, GT: 1920, Sleeper: null },
+        { region: 'Punjab', label: 'Sahiwal (ساہیوال)', aliases: ['sahiwal', 'ساہیوال', 'swl'], Executive: null, Business: null, GT: 1720, Sleeper: null },
+        { region: 'Punjab', label: 'Okara (اوکاڑہ)', aliases: ['okara', 'اوکاڑہ', 'okr'], Executive: null, Business: null, GT: 1510, Sleeper: null },
+        { region: 'Punjab', label: 'Manga Mandi (مانگا منڈی)', aliases: ['manga mandi', 'مانگا منڈی', 'manga'], Executive: null, Business: null, GT: 1010, Sleeper: null },
+        { region: 'Punjab', label: 'Lahore Thokar (لاہور ٹھوکر)', aliases: ['lahore thokar', 'lahore', 'thokar', 'لاہور ٹھوکر', 'لاہور', 'lhr'], Executive: null, Business: null, GT: 600, Sleeper: null },
+        // Sindh
+        { region: 'Sindh', label: 'Karachi (کراچی)', aliases: ['karachi', 'کراچی', 'khi'], Executive: 7050, Business: 8050, GT: null, Sleeper: 10050 },
+        { region: 'Sindh', label: 'Hyderabad (حیدرآباد)', aliases: ['hyderabad', 'حیدرآباد', 'hyd'], Executive: 6650, Business: null, GT: null, Sleeper: null },
+        { region: 'Sindh', label: 'Sukkur (سکھر)', aliases: ['sukkur', 'سکھر', 'skr'], Executive: 6350, Business: 5550, GT: null, Sleeper: 6500 },
+        { region: 'Sindh', label: 'Ranipur (رانی پور)', aliases: ['ranipur', 'رانی پور', 'rani pur'], Executive: 6350, Business: null, GT: null, Sleeper: null },
+        { region: 'Sindh', label: 'Moro (مورو)', aliases: ['moro', 'مورو'], Executive: 6350, Business: null, GT: null, Sleeper: null },
+        { region: 'Sindh', label: 'Larkana (لاڑکانہ)', aliases: ['larkana', 'لاڑکانہ', 'lrk'], Executive: null, Business: 5550, GT: null, Sleeper: 6500 },
+        { region: 'Sindh', label: 'Shikarpur (شکارپور)', aliases: ['shikarpur', 'شکارپور', 'skp'], Executive: null, Business: 5550, GT: null, Sleeper: 6500 }
+      ];
+
+      const GT_DESTS = [
+        'Lahore Thokar (لاہور ٹھوکر)',
+        'Manga Mandi (مانگا منڈی)',
+        'Okara (اوکاڑہ)',
+        'Sahiwal (ساہیوال)',
+        'Chichawatni (چیچہ وطنی)',
+        'Mian Channu (میاں چنوں)',
+        'Khanewal (خانیوال)',
+        'Multan (ملتان)'
+      ];
+
+      const SCHEDULE_SLOTS = [
+        { id: 's00', time: '06:30 AM', route: 'M', dests: ['Multan (ملتان)', 'Khanewal (خانیوال)'] },
+        { id: 's01', time: '08:00 AM', route: 'M', tag: 'NEW', dests: ['Multan (ملتان)', 'Khanewal (خانیوال)'] },
+        { id: 's02', time: '08:30 AM', route: 'M', dests: ['Multan (ملتان)', 'Khanewal (خانیوال)'] },
+        { id: 's03', time: '08:30 AM', route: 'GT', dests: GT_DESTS },
+        { id: 's04', time: '09:20 AM', route: 'M', dests: ['Multan (ملتان)', 'Khanewal (خانیوال)'] },
+        {
+          id: 's05', time: '10:00 AM', route: 'M',
+          dests: [
+            'Multan (ملتان)', 'Khanewal (خانیوال)', 'Bahawalpur (بہاولپور)',
+            'Lodhran (لودھراں)', 'Basti Malook (بستی ملوک)',
+            'Panj Faiz (پنج فیض)', 'Lar (لاڑ)'
+          ]
+        },
+        { id: 's06', time: '11:00 AM', route: 'GT', dests: GT_DESTS },
+        { id: 's07', time: '11:30 AM', route: 'M', dests: ['Multan (ملتان)', 'Khanewal (خانیوال)'] },
+        { id: 's08', time: '12:30 PM', route: 'M', tag: 'NEW', dests: ['Multan (ملتان)', 'Khanewal (خانیوال)'] },
+        {
+          id: 's09', time: '01:30 PM', route: 'M', tag: 'UPDATED',
+          dests: [
+            'Multan (ملتان)', 'Hyderabad (حیدرآباد)', 'Sukkur (سکھر)',
+            'Moro (مورو)', 'Ranipur (رانی پور)', 'Karachi (کراچی)'
+          ]
+        },
+        {
+          id: 's10', time: '04:30 PM', route: 'M',
+          dests: [
+            'Multan (ملتان)', 'Khanewal (خانیوال)', 'Shikarpur (شکارپور)',
+            'Sukkur (سکھر)', 'Larkana (لاڑکانہ)'
+          ]
+        },
+        { id: 's11', time: '05:30 PM', route: 'GT', dests: GT_DESTS },
+        { id: 's12', time: '07:30 PM', route: 'M', dests: ['Multan (ملتان)', 'Khanewal (خانیوال)'] },
+        { id: 's13', time: '10:00 PM', route: 'M', dests: ['Multan (ملتان)', 'Khanewal (خانیوال)'] },
+        {
+          id: 's14', time: '10:30 PM', route: 'M',
+          dests: [
+            'Multan (ملتان)', 'Khanewal (خانیوال)', 'Bahawalpur (بہاولپور)',
+            'Lodhran (لودھراں)', 'Basti Malook (بستی ملوک)',
+            'Panj Faiz (پنج فیض)', 'Lar (لاڑ)'
+          ]
+        },
+        { id: 's15', time: '11:30 PM', route: 'M', dests: ['Multan (ملتان)', 'Khanewal (خانیوال)'] },
+        { id: 's16', time: '12:30 AM', route: 'M', dests: ['Multan (ملتان)', 'Khanewal (خانیوال)'] },
+        { id: 's17', time: '12:50 AM', route: 'GT', dests: GT_DESTS }
+      ];
+
+      const QUICK_DESTINATIONS = [
+        'Multan (ملتان)',
+        'Khanewal (خانیوال)',
+        'Bahawalpur (بہاولپور)',
+        'Lodhran (لودھراں)',
+        'Lahore Thokar (لاہور ٹھوکر)',
+        'Karachi (کراچی)',
+        'Sukkur (سکھر)',
+        'Larkana (لاڑکانہ)'
+      ];
+
+      const STORAGE_KEY = 'rajput_managers_dispatch_v1';
+      const AUTH_SESSION_KEY = 'rajput_managers_auth_v1';
+      const SUPABASE_URL = 'https://utppufgrdccawlihbdif.supabase.co';
+      const SUPABASE_KEY = 'sb_publishable_9zJCUq3EEBre53f6UxQrmg_u4XnlO7S';
+      const supabaseClient = (window.supabase && window.supabase.createClient)
+        ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+        : null;
+      const AUTH_USERS = {
+        admin: 'rajput123',
+        manager: 'rajput123'
+      };
+      const TERMINALS = [
+        { id: 'alam-chowk', name: 'Alam Chowk' },
+        { id: 'chand-qila', name: 'Chand Qila' }
+      ];
+
+      function getTerminalName(id = activeTerminal) {
+        const found = TERMINALS.find((t) => t.id === id);
+        return found ? found.name : 'Alam Chowk';
+      }
+
+      function getTerminalSlug() {
+        return getTerminalName().replace(/\s+/g, '_');
+      }
+
+      function getTodayISO() {
+        const d = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      }
+
+      /* App State */
+      let activeTerminal = 'alam-chowk';
+      let activeDate = getTodayISO();
+      let selectedSlotId = 's00';
+      let activeScheduleFilter = 'all';
+      let matrixViewMode = 'active';
+      let commMode = 'rs';
+      let editingBusId = null;
+      let pendingConfirm = null;
+
+      /* DOM References */
+      const activeTerminalSelect = document.getElementById('active-terminal');
+      const activeTerminalSubtitle = document.getElementById('active-terminal-subtitle');
+      const activeDateInput = document.getElementById('active-date');
+      const slotSelect = document.getElementById('slot-select');
+      const routeTypeSelect = document.getElementById('route-type-select');
+      const busClassSelect = document.getElementById('bus-class-select');
+      const busNumberInput = document.getElementById('bus-number');
+      const busTargetPaxInput = document.getElementById('bus-target-pax');
+      const destRowsTbody = document.getElementById('dest-rows-tbody');
+      const modeRsBtn = document.getElementById('mode-rs');
+      const modePctBtn = document.getElementById('mode-pct');
+
+      /* Global In-Memory DB & Helpers */
+      let db = { 'alam-chowk': {}, 'chand-qila': {} };
+
+      const CLASS_SHORT_LABEL = {
+        Executive: 'Exec Rate',
+        Business: 'Biz Rate',
+        GT: 'GT Rate',
+        Sleeper: 'Sleeper Rate'
+      };
+
+      function loadDB() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              // Auto-migrate legacy flat date-keyed structure into Alam Chowk
+              const keys = Object.keys(parsed);
+              const looksLegacy = keys.length > 0 && keys.every((k) => /^\d{4}-\d{2}-\d{2}$/.test(k));
+              if (looksLegacy) {
+                db = { 'alam-chowk': parsed, 'chand-qila': {} };
+              } else {
+                db = {
+                  'alam-chowk': parsed['alam-chowk'] || {},
+                  'chand-qila': parsed['chand-qila'] || {}
+                };
+              }
+            }
+          }
+        } catch (err) {
+          console.warn('Could not load localStorage DB:', err);
+          db = { 'alam-chowk': {}, 'chand-qila': {} };
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '').replace(/[&<>"']/g, (m) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+      }
+
+      function formatRs(val) {
+        return 'Rs. ' + Math.round(Number(val) || 0).toLocaleString('en-PK');
+      }
+
+      function showToast(msg, type = 'info') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const el = document.createElement('div');
+        el.className = `toast ${type}`;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => el.remove(), 260);
+        }, 3200);
+      }
+
+      function getSlotById(id) {
+        return SCHEDULE_SLOTS.find((s) => s.id === id) || SCHEDULE_SLOTS[0];
+      }
+
+      function updateRouteBadge(route) {
+        const badge = document.getElementById('active-route-badge');
+        if (!badge) return;
+        if (route === 'GT') {
+          badge.className = 'badge badge-gt';
+          badge.textContent = 'GT — G.T. Road';
+        } else {
+          badge.className = 'badge badge-m';
+          badge.textContent = 'M — Motorway';
+        }
+      }
+
+      function selectSlot(slotId) {
+        const slot = getSlotById(slotId);
+        selectedSlotId = slot.id;
+        slotSelect.value = slot.id;
+        routeTypeSelect.value = slot.route;
+        updateRouteBadge(slot.route);
+        if (slot.route === 'GT') {
+          busClassSelect.value = 'GT';
+        } else if (busClassSelect.value === 'GT') {
+          busClassSelect.value = 'Executive';
+        }
+        if (destRowsTbody) {
+          destRowsTbody.querySelectorAll('.dest-row').forEach((tr) => applyAutoFareToRow(tr, true));
+        }
+      }
+
+      function setCommMode(mode) {
+        commMode = mode === 'pct' ? 'pct' : 'rs';
+        modeRsBtn.classList.toggle('active', commMode === 'rs');
+        modePctBtn.classList.toggle('active', commMode === 'pct');
+        const hdr = document.getElementById('comm-col-header');
+        if (hdr) hdr.textContent = commMode === 'pct' ? 'Comm (% of Fare)' : 'Comm / Pax (Rs.)';
+        updateFormTotals();
+      }
+
+      function normalizeStr(s) {
+        return String(s || '').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, ' ').trim();
+      }
+
+      function findFareEntry(destLabel) {
+        const q = normalizeStr(destLabel);
+        if (!q) return null;
+        // Exact label match
+        let found = FARE_CHART.find((f) => normalizeStr(f.label) === q);
+        if (found) return found;
+        // Alias match
+        found = FARE_CHART.find((f) => (f.aliases || []).some((a) => normalizeStr(a) === q || q.includes(normalizeStr(a))));
+        return found || null;
+      }
+
+      function resolveFareInfo(destLabel, requestedClass) {
+        const entry = findFareEntry(destLabel);
+        if (!entry) return null;
+
+        // 04:30 PM Motorway (s10) special overrides
+        const isS10 = selectedSlotId === 's10';
+        const enName = entry.label.split(' (')[0];
+        if (isS10 && (enName === 'Multan' || enName === 'Khanewal')) {
+          if (requestedClass === 'Business') return { fare: 2550, appliedClass: 'Business', isFallback: false, isSpecial: true };
+          if (requestedClass === 'Sleeper') return { fare: 3150, appliedClass: 'Sleeper', isFallback: false, isSpecial: true };
+        }
+
+        if (entry[requestedClass] !== null && entry[requestedClass] !== undefined) {
+          return { fare: entry[requestedClass], appliedClass: requestedClass, isFallback: false, isSpecial: false };
+        }
+
+        // Smart fallback order
+        const order = ['Executive', 'Business', 'GT', 'Sleeper'];
+        for (const cls of order) {
+          if (entry[cls] !== null && entry[cls] !== undefined) {
+            return { fare: entry[cls], appliedClass: cls, isFallback: true, isSpecial: false };
+          }
+        }
+        return null;
+      }
+
+      function lookupFare(destLabel, requestedClass) {
+        const info = resolveFareInfo(destLabel, requestedClass);
+        return info ? info.fare : null;
+      }
+
+      function calcRow(row, mode = 'rs') {
+        const count = Math.max(0, Number(row.count) || 0);
+        const fare = Math.max(0, Number(row.farePerPax) || 0);
+        const commVal = Math.max(0, Number(row.commValue) || 0);
+        const rowCash = count * fare;
+        const rowComm = mode === 'pct' ? rowCash * (commVal / 100) : count * commVal;
+        return { count, fare, commVal, rowCash, rowComm };
+      }
+
+      function calcBusTotals(bus) {
+        if (!bus || bus.isNill) return { pax: 0, cash: 0, comm: 0 };
+        let pax = 0, cash = 0, comm = 0;
+        (bus.rows || []).forEach((r) => {
+          const c = calcRow(r, bus.commMode || 'rs');
+          pax += c.count;
+          cash += c.rowCash;
+          comm += c.rowComm;
+        });
+        return { pax, cash, comm };
+      }
+
+      function getTerminalDB() {
+        if (!db[activeTerminal] || typeof db[activeTerminal] !== 'object') {
+          db[activeTerminal] = {};
+        }
+        return db[activeTerminal];
+      }
+
+      function getDayBuses() {
+        const tdb = getTerminalDB();
+        return Array.isArray(tdb[activeDate]) ? tdb[activeDate] : [];
+      }
+
+      function saveDB() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+        } catch (err) {
+          console.warn('Could not save to localStorage:', err);
+        }
+      }
+
+      async function syncFromSupabase() {
+        if (!supabaseClient) return;
+        try {
+          const { data, error } = await supabaseClient
+            .from('dispatches')
+            .select('*')
+            .order('updated_at', { ascending: true });
+          if (error) {
+            console.warn('Supabase sync error:', error.message);
+            return;
+          }
+          if (!Array.isArray(data) || !data.length) return;
+          const cloudDb = { 'alam-chowk': {}, 'chand-qila': {} };
+          data.forEach((row) => {
+            const term = row.terminal || 'alam-chowk';
+            const date = row.dispatch_date;
+            if (!cloudDb[term]) cloudDb[term] = {};
+            if (!Array.isArray(cloudDb[term][date])) cloudDb[term][date] = [];
+            cloudDb[term][date].push({
+              id: row.id,
+              slotId: row.slot_id,
+              timeLabel: row.time_label,
+              route: row.route,
+              busClass: row.bus_class || 'Executive',
+              vehicleNo: row.vehicle_no,
+              targetPax: Number(row.target_pax) || 0,
+              commMode: row.comm_mode || 'rs',
+              isNill: Boolean(row.is_nill),
+              rows: Array.isArray(row.rows) ? row.rows : []
+            });
+          });
+          db = cloudDb;
+          saveDB();
+          renderAll();
+          showToast('Cloud records synced from Supabase ✓', 'success');
+        } catch (err) {
+          console.warn('Supabase fetch failed:', err);
+        }
+      }
+
+      async function upsertBusToSupabase(busObj) {
+        if (!supabaseClient) return;
+        try {
+          const { error } = await supabaseClient.from('dispatches').upsert({
+            id: busObj.id,
+            terminal: activeTerminal,
+            dispatch_date: activeDate,
+            slot_id: busObj.slotId,
+            time_label: busObj.timeLabel,
+            route: busObj.route,
+            bus_class: busObj.busClass || 'Executive',
+            vehicle_no: busObj.vehicleNo,
+            target_pax: Number(busObj.targetPax) || 0,
+            comm_mode: busObj.commMode || 'rs',
+            is_nill: Boolean(busObj.isNill),
+            rows: Array.isArray(busObj.rows) ? busObj.rows : [],
+            updated_at: new Date().toISOString()
+          });
+          if (error) showToast('Cloud save warning: ' + error.message, 'warning');
+        } catch (err) {
+          console.warn('Supabase upsert failed:', err);
+        }
+      }
+
+      async function deleteBusFromSupabase(busId) {
+        if (!supabaseClient) return;
+        try {
+          await supabaseClient.from('dispatches').delete().eq('id', busId);
+        } catch (err) {
+          console.warn('Supabase delete failed:', err);
+        }
+      }
+
+      async function clearDayInSupabase() {
+        if (!supabaseClient) return;
+        try {
+          await supabaseClient
+            .from('dispatches')
+            .delete()
+            .eq('terminal', activeTerminal)
+            .eq('dispatch_date', activeDate);
+        } catch (err) {
+          console.warn('Supabase clear day failed:', err);
+        }
+      }
+
+      function refreshSlotSelect() {
+        const buses = getDayBuses();
+        const prevVal = slotSelect.value || selectedSlotId;
+        slotSelect.innerHTML = SCHEDULE_SLOTS.map((s) => {
+          const slotBuses = buses.filter((b) => b.slotId === s.id);
+          const hasSaved = slotBuses.length > 0;
+          const busNumbers = slotBuses.map((b) => b.vehicleNo).join(', ');
+          const prefix = hasSaved ? '✓ ' : '';
+          const suffix = hasSaved ? ` — Bus ${escapeHtml(busNumbers)}` : (s.tag ? ` ★ ${s.tag}` : '');
+          return `<option value="${s.id}">${prefix}${escapeHtml(s.time)} (${s.route})${suffix}</option>`;
+        }).join('');
+        slotSelect.value = prevVal;
+      }
+
+      function initControls() {
+        activeTerminalSelect.value = activeTerminal;
+        activeTerminalSubtitle.textContent = `Terminal: ${getTerminalName()} • Dispatch & Commission Dashboard`;
+        activeDateInput.value = activeDate;
+
+        // Populate Slot Dropdown
+        refreshSlotSelect();
+
+        // Populate City Datalist
+        document.getElementById('all-cities-datalist').innerHTML = FARE_CHART.map(
+          (f) => `<option value="${escapeHtml(f.label)}"></option>`
+        ).join('');
+
+        // Populate Quick Destination Chips
+        const chipsBar = document.getElementById('quick-dest-chips');
+        chipsBar.innerHTML = '<span style="font-size:0.73rem; color:var(--text-secondary); font-weight:700;">Quick Add:</span>';
+        QUICK_DESTINATIONS.forEach((label) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'quick-chip-btn';
+          btn.textContent = `+ ${label.split(' (')[0]}`;
+          btn.addEventListener('click', () => {
+            const fare = lookupFare(label, busClassSelect.value);
+            addDestRow({ dest: label, count: 1, farePerPax: fare ?? '', commValue: 200 });
+          });
+          chipsBar.appendChild(btn);
+        });
+
+        selectSlot('s00');
+        resetFormRows();
+      }
+
+      /* =====================================================================
+         5. SCHEDULE BOARD
+         ===================================================================== */
+      function renderScheduleBoard() {
+        const grid = document.getElementById('schedule-grid');
+        const buses = getDayBuses();
+
+        // Group saved buses by slotId
+        const slotBusMap = new Map();
+        buses.forEach((b) => {
+          if (!slotBusMap.has(b.slotId)) slotBusMap.set(b.slotId, []);
+          slotBusMap.get(b.slotId).push(b);
+        });
+
+        // Update Daily Completion Progress Bar
+        const completedCount = SCHEDULE_SLOTS.filter((s) => slotBusMap.has(s.id)).length;
+        const totalSlots = SCHEDULE_SLOTS.length;
+        const pendingCount = totalSlots - completedCount;
+        const pct = Math.round((completedCount / totalSlots) * 100);
+        document.getElementById('schedule-completion-label').textContent =
+          `${completedCount} / ${totalSlots} Times Entered — ${pendingCount} pending`;
+        document.getElementById('schedule-completion-pct').textContent = `${pct}%`;
+        document.getElementById('schedule-completion-fill').style.width = `${pct}%`;
+
+        refreshSlotSelect();
+
+        const list = SCHEDULE_SLOTS.filter((s) => activeScheduleFilter === 'all' || s.route === activeScheduleFilter);
+        grid.innerHTML = list.map((s) => {
+          const isActive = s.id === selectedSlotId;
+          const slotBuses = slotBusMap.get(s.id) || [];
+          const isDone = slotBuses.length > 0;
+          const allNill = isDone && slotBuses.every((b) => b.isNill);
+          const savedSummary = isDone
+            ? slotBuses.map((b) => (b.isNill ? `🚫 NILL${b.vehicleNo && b.vehicleNo !== 'NILL' ? ' • ' + b.vehicleNo : ''}` : `✓ Bus ${b.vehicleNo} • ${calcBusTotals(b).pax} Pax`)).join(' | ')
+            : '';
+
+          return `
+            <button type="button" class="slot-chip ${isActive ? 'active' : ''} ${isDone ? (allNill ? 'nill-slot' : 'dispatched') : ''}" data-slot-id="${s.id}">
+              <div class="slot-chip-top">
+                <span class="slot-time">${escapeHtml(s.time)}</span>
+                <span style="display:flex; gap:4px; align-items:center;">
+                  ${isDone ? (allNill ? '<span class="badge badge-nill">🚫 NILL</span>' : '<span class="badge badge-saved-glow">✓ SAVED</span>') : ''}
+                  ${!isDone && s.tag ? `<span class="badge badge-new">${s.tag}</span>` : ''}
+                  <span class="badge ${s.route === 'M' ? 'badge-m' : 'badge-gt'}">${s.route}</span>
+                </span>
+              </div>
+              <div class="slot-dests">${escapeHtml(s.dests.map((d) => d.split(' (')[0]).join(', '))}</div>
+              ${isDone ? `<div class="slot-saved-meta" style="${allNill ? 'color:#cbd5e1; border-color:rgba(148,163,184,0.35); background:rgba(51,65,85,0.4);' : ''}">${escapeHtml(savedSummary)}</div>` : ''}
+            </button>
+          `;
+        }).join('');
+
+        grid.querySelectorAll('.slot-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            const sid = chip.dataset.slotId;
+            selectSlot(sid);
+            const savedBuses = slotBusMap.get(sid) || [];
+            if (savedBuses.length > 0) {
+              const targetCard = document.querySelector(`.bus-card[data-bus-id="${savedBuses[0].id}"]`);
+              if (targetCard) {
+                targetCard.classList.add('open');
+                targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                showToast(`Opened saved record for Bus ${savedBuses[0].vehicleNo} (${getSlotById(sid).time})`, 'success');
+                return;
+              }
+            }
+            document.getElementById('entry-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+        });
+      }
+
+      function updateRowFareBadge(tr, info) {
+        let badge = tr.querySelector('.fare-rate-tag');
+        const cell = tr.querySelector('.r-fare').parentElement;
+        if (!info) {
+          if (badge) badge.remove();
+          return;
+        }
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.className = 'fare-rate-tag';
+          cell.appendChild(badge);
+        }
+        badge.className = `fare-rate-tag${info.isFallback ? ' fallback' : ''}`;
+        if (info.isSpecial) {
+          badge.textContent = `${CLASS_SHORT_LABEL[info.appliedClass]} • 04:30 PM`;
+          badge.title = `Applied 04:30 PM Motorway special ${info.appliedClass} fare.`;
+        } else {
+          badge.textContent = info.isFallback
+            ? `${CLASS_SHORT_LABEL[info.appliedClass]} (fallback)`
+            : CLASS_SHORT_LABEL[info.appliedClass];
+          badge.title = info.isFallback
+            ? `No ${busClassSelect.value} fare found; applied ${info.appliedClass} rate.`
+            : `Applied ${info.appliedClass} rate.`;
+        }
+      }
+
+      function applyAutoFareToRow(tr, force = false) {
+        const destVal = tr.querySelector('.r-dest').value;
+        const info = resolveFareInfo(destVal, busClassSelect.value);
+        if (info && (force || !tr.querySelector('.r-fare').value)) {
+          tr.querySelector('.r-fare').value = info.fare;
+          updateRowFareBadge(tr, info);
+        } else if (!info) {
+          updateRowFareBadge(tr, null);
+        }
+        updateFormTotals();
+      }
+
+      function addDestRow(data = { dest: '', count: 1, farePerPax: '', commValue: 200 }) {
+        const info = resolveFareInfo(data.dest, busClassSelect.value);
+        const autoFare =
+          data.farePerPax !== '' && data.farePerPax !== undefined && data.farePerPax !== null
+            ? data.farePerPax
+            : (info ? info.fare : '');
+        const tr = document.createElement('tr');
+        tr.className = 'dest-row';
+        tr.innerHTML = `
+          <td><input type="text" class="r-dest" list="all-cities-datalist" placeholder="e.g., Multan (ملتان)" value="${escapeHtml(data.dest)}" required /></td>
+          <td><input type="number" class="r-count" min="1" max="120" value="${escapeHtml(data.count)}" required /></td>
+          <td><input type="number" class="r-fare" min="0" step="1" placeholder="Auto" value="${escapeHtml(autoFare)}" required /></td>
+          <td><input type="number" class="r-comm" min="0" step="0.5" value="${escapeHtml(data.commValue)}" required /></td>
+          <td class="mono text-emerald r-cash-out">Rs. 0</td>
+          <td class="mono text-amber r-comm-out">Rs. 0</td>
+          <td style="text-align:center;"><button type="button" class="row-remove-btn" title="Remove row">✕</button></td>
+        `;
+        if (info) {
+          updateRowFareBadge(tr, info);
+        }
+        tr.querySelector('.row-remove-btn').addEventListener('click', () => {
+          if (destRowsTbody.querySelectorAll('.dest-row').length <= 1) {
+            showToast('At least one destination row is required.', 'warning');
+            return;
+          }
+          tr.remove();
+          updateFormTotals();
+        });
+        const destInput = tr.querySelector('.r-dest');
+        destInput.addEventListener('change', () => applyAutoFareToRow(tr, true));
+        destInput.addEventListener('input', () => {
+          const matched = resolveFareInfo(destInput.value, busClassSelect.value);
+          if (matched) applyAutoFareToRow(tr, true);
+        });
+        tr.querySelectorAll('input').forEach((inp) => inp.addEventListener('input', updateFormTotals));
+        destRowsTbody.appendChild(tr);
+        updateFormTotals();
+      }
+
+      function resetFormRows() {
+        destRowsTbody.innerHTML = '';
+        editingBusId = null;
+        document.getElementById('entry-form-title').textContent = '🚌 Enter Bus Dispatch (One Bus at a Time)';
+        document.getElementById('btn-save-bus').textContent = '💾 Save Bus Dispatch';
+        busNumberInput.value = '';
+        busTargetPaxInput.value = 8;
+        addDestRow({ dest: 'Multan (ملتان)', count: 2, farePerPax: lookupFare('Multan (ملتان)', busClassSelect.value) ?? 2550, commValue: 200 });
+        updateFormTotals();
+      }
+
+      function updateFormTotals() {
+        let totalPax = 0;
+        let totalCash = 0;
+        let totalComm = 0;
+        destRowsTbody.querySelectorAll('.dest-row').forEach((tr) => {
+          const count = Math.max(0, Number(tr.querySelector('.r-count').value) || 0);
+          const fare = Math.max(0, Number(tr.querySelector('.r-fare').value) || 0);
+          const commVal = Math.max(0, Number(tr.querySelector('.r-comm').value) || 0);
+          const calc = calcRow({ count, farePerPax: fare, commValue: commVal }, commMode);
+          tr.querySelector('.r-cash-out').textContent = formatRs(calc.rowCash);
+          tr.querySelector('.r-comm-out').textContent = formatRs(calc.rowComm);
+          totalPax += calc.count;
+          totalCash += calc.rowCash;
+          totalComm += calc.rowComm;
+        });
+
+        const target = Math.max(1, Number(busTargetPaxInput.value) || 1);
+        const pct = Math.min(100, (totalPax / target) * 100);
+        const diff = target - totalPax;
+        const fill = document.getElementById('progress-fill');
+        fill.style.width = `${pct}%`;
+        fill.classList.toggle('over', totalPax > target);
+
+        const label = document.getElementById('progress-label');
+        if (diff > 0) {
+          label.textContent = `${totalPax} / ${target} assigned — ${diff} remaining`;
+          label.style.color = '#e2e8f0';
+        } else if (diff === 0) {
+          label.textContent = `${totalPax} / ${target} assigned — Perfect match! ✓`;
+          label.style.color = '#34d399';
+        } else {
+          label.textContent = `${totalPax} / ${target} assigned — ${Math.abs(diff)} over target!`;
+          label.style.color = '#fb7185';
+        }
+
+        document.getElementById('form-sum-pax').textContent = totalPax;
+        document.getElementById('form-sum-cash').textContent = formatRs(totalCash);
+        document.getElementById('form-sum-comm').textContent = formatRs(totalComm);
+      }
+
+      document.getElementById('bus-dispatch-form').addEventListener('submit', (ev) => {
+        ev.preventDefault();
+        const vehicleNo = busNumberInput.value.trim();
+        if (!vehicleNo) {
+          showToast('Please enter Vehicle / Bus Number.', 'warning');
+          return;
+        }
+        const rows = [];
+        destRowsTbody.querySelectorAll('.dest-row').forEach((tr) => {
+          const dest = tr.querySelector('.r-dest').value.trim();
+          const count = Math.max(1, Number(tr.querySelector('.r-count').value) || 1);
+          const farePerPax = Math.max(0, Number(tr.querySelector('.r-fare').value) || 0);
+          const commValue = Math.max(0, Number(tr.querySelector('.r-comm').value) || 0);
+          if (dest) rows.push({ dest, count, farePerPax, commValue });
+        });
+        if (!rows.length) {
+          showToast('Please add at least one destination row.', 'warning');
+          return;
+        }
+
+        const slot = getSlotById(slotSelect.value);
+        const busObj = {
+          id: editingBusId || 'bus-' + Date.now(),
+          slotId: slot.id,
+          timeLabel: slot.time,
+          route: routeTypeSelect.value,
+          busClass: busClassSelect.value,
+          vehicleNo,
+          targetPax: Math.max(1, Number(busTargetPaxInput.value) || 1),
+          commMode,
+          rows
+        };
+
+        const tdb = getTerminalDB();
+        if (!Array.isArray(tdb[activeDate])) tdb[activeDate] = [];
+        if (editingBusId) {
+          const idx = tdb[activeDate].findIndex((b) => b.id === editingBusId);
+          if (idx >= 0) tdb[activeDate][idx] = busObj;
+          showToast(`✓ Updated (${getTerminalName()}): Bus ${vehicleNo} (${slot.time} ${busObj.route})`, 'success');
+        } else {
+          tdb[activeDate].push(busObj);
+          showToast(`✓ Saved (${getTerminalName()}): Bus ${vehicleNo} (${slot.time} ${busObj.route})`, 'success');
+        }
+
+        saveDB();
+        upsertBusToSupabase(busObj);
+        resetFormRows();
+        renderAll();
+      });
+
+      /* =====================================================================
+         7. RENDER ALL: KPIs, BUS CARDS, WHOLE-DAY & MATRIX
+         ===================================================================== */
+      function renderKPIs(buses) {
+        let totalPax = 0;
+        let totalCash = 0;
+        let totalComm = 0;
+        let mCount = 0;
+        let gtCount = 0;
+        buses.forEach((b) => {
+          const t = calcBusTotals(b);
+          totalPax += t.pax;
+          totalCash += t.cash;
+          totalComm += t.comm;
+          if (b.route === 'GT') gtCount++;
+          else mCount++;
+        });
+        document.getElementById('kpi-buses').textContent = buses.length;
+        document.getElementById('kpi-buses-sub').textContent = `M: ${mCount} • GT: ${gtCount}`;
+        document.getElementById('kpi-pax').textContent = totalPax;
+        document.getElementById('kpi-cash').textContent = formatRs(totalCash);
+        document.getElementById('kpi-comm').textContent = formatRs(totalComm);
+        document.getElementById('kpi-net').textContent = formatRs(totalCash - totalComm);
+      }
+
+      function renderBusCards(buses) {
+        const list = document.getElementById('bus-cards-list');
+        document.getElementById('saved-buses-count').textContent = `${buses.length} ${buses.length === 1 ? 'Bus' : 'Buses'}`;
+        if (!buses.length) {
+          list.innerHTML = `<div class="empty-state">No buses dispatched for <strong>${escapeHtml(activeDate)}</strong> yet. Use the form above to add your first bus.</div>`;
+          return;
+        }
+
+        const slotOrder = new Map(SCHEDULE_SLOTS.map((s, i) => [s.id, i]));
+        const sorted = buses.slice().sort((a, b) => (slotOrder.get(a.slotId) ?? 99) - (slotOrder.get(b.slotId) ?? 99));
+
+        list.innerHTML = sorted.map((b) => {
+          const t = calcBusTotals(b);
+          const isNill = Boolean(b.isNill);
+          const rowsHtml = isNill
+            ? `<tr><td colspan="6" style="text-align:center; color:var(--text-secondary); padding:14px;">🚫 <strong>NILL</strong> — No passengers departed on this time slot.</td></tr>`
+            : (b.rows || []).map((r) => {
+            const c = calcRow(r, b.commMode || 'rs');
+            return `
+              <tr>
+                <td><strong>${escapeHtml(r.dest)}</strong></td>
+                <td class="mono">${c.count}</td>
+                <td class="mono">${formatRs(c.fare)}</td>
+                <td class="mono">${b.commMode === 'pct' ? c.commVal + '%' : formatRs(c.commVal)}</td>
+                <td class="mono text-emerald">${formatRs(c.rowCash)}</td>
+                <td class="mono text-amber">${formatRs(c.rowComm)}</td>
+              </tr>
+            `;
+          }).join('');
+
+          return `
+            <div class="bus-card" data-bus-id="${b.id}">
+              <button type="button" class="bus-card-header">
+                <div class="bus-card-left">
+                  <span class="bus-no-tag">${isNill ? '🚫 NILL' : '🚌 ' + escapeHtml(b.vehicleNo)}</span>
+                  <span class="badge ${b.route === 'GT' ? 'badge-gt' : 'badge-m'}">${escapeHtml(b.timeLabel)} (${b.route})</span>
+                  ${isNill ? '<span class="badge badge-nill">No Passenger</span>' : `<span class="badge badge-class">${escapeHtml(b.busClass || 'Executive')}</span>`}
+                </div>
+                <div class="bus-card-metrics">
+                  <span class="text-cyan">${t.pax} Pax</span>
+                  <span class="text-emerald">${formatRs(t.cash)}</span>
+                  <span class="text-amber">Comm: ${formatRs(t.comm)}</span>
+                  <span style="color:var(--text-secondary);">▾</span>
+                </div>
+              </button>
+              <div class="bus-card-body">
+                <div class="table-wrap" style="margin-bottom:12px;">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Destination</th>
+                        <th>Pax</th>
+                        <th>Fare / Pax</th>
+                        <th>Comm Rate</th>
+                        <th>Row Cash</th>
+                        <th>Row Comm.</th>
+                      </tr>
+                    </thead>
+                    <tbody>${rowsHtml}</tbody>
+                    <tfoot>
+                      <tr>
+                        <td>One Bus Commission Total</td>
+                        <td class="mono text-cyan">${t.pax}</td>
+                        <td colspan="2"></td>
+                        <td class="mono text-emerald">${formatRs(t.cash)}</td>
+                        <td class="mono text-amber">${formatRs(t.comm)}</td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+                <div style="display:flex; justify-content:flex-end; gap:8px;">
+                  <button type="button" class="btn btn-secondary btn-sm btn-edit-bus" data-id="${b.id}">✏️ Edit Bus</button>
+                  <button type="button" class="btn btn-danger btn-sm btn-del-bus" data-id="${b.id}">🗑️ Delete</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        list.querySelectorAll('.bus-card-header').forEach((hdr) => {
+          hdr.addEventListener('click', () => hdr.closest('.bus-card').classList.toggle('open'));
+        });
+        list.querySelectorAll('.btn-edit-bus').forEach((btn) => {
+          btn.addEventListener('click', () => editBus(btn.dataset.id));
+        });
+        list.querySelectorAll('.btn-del-bus').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            openConfirm('Delete Bus Dispatch', `Remove this bus dispatch from ${getTerminalName()} (${activeDate})?`, () => {
+              const tdb = getTerminalDB();
+              tdb[activeDate] = getDayBuses().filter((b) => b.id !== btn.dataset.id);
+              saveDB();
+              deleteBusFromSupabase(btn.dataset.id);
+              renderAll();
+              showToast('Bus dispatch deleted.', 'warning');
+            });
+          });
+        });
+      }
+
+      function editBus(busId) {
+        const bus = getDayBuses().find((b) => b.id === busId);
+        if (!bus) return;
+        editingBusId = bus.id;
+        selectSlot(bus.slotId);
+        routeTypeSelect.value = bus.route;
+        busClassSelect.value = bus.busClass || 'Executive';
+        busNumberInput.value = bus.vehicleNo;
+        busTargetPaxInput.value = bus.targetPax || 8;
+        setCommMode(bus.commMode || 'rs');
+        destRowsTbody.innerHTML = '';
+        (bus.rows || []).forEach((r) => addDestRow(r));
+        document.getElementById('entry-form-title').textContent = `✏️ Editing Bus: ${bus.vehicleNo}`;
+        document.getElementById('btn-save-bus').textContent = '✅ Update Bus Dispatch';
+        document.getElementById('entry-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      function buildMatrixData(buses, forceAll) {
+        const slotOrder = new Map(SCHEDULE_SLOTS.map((s, i) => [s.id, i]));
+        let columns = [];
+        if (forceAll) {
+          columns = SCHEDULE_SLOTS.map((slot) => {
+            const match = buses.find((b) => b.slotId === slot.id);
+            return match || { slotId: slot.id, timeLabel: slot.time, route: slot.route, vehicleNo: '—', commMode: 'rs', rows: [] };
+          });
+        } else {
+          columns = buses.slice().sort((a, b) => (slotOrder.get(a.slotId) ?? 99) - (slotOrder.get(b.slotId) ?? 99));
+        }
+
+        const destSet = new Set(forceAll ? FARE_CHART.map((f) => f.label) : []);
+        columns.forEach((b) => (b.rows || []).forEach((r) => r.dest && destSet.add(r.dest.trim())));
+        const destinations = Array.from(destSet);
+
+        const colTotals = columns.map(() => ({ p: 0, c: 0 }));
+        let grandP = 0;
+        let grandC = 0;
+
+        const rows = destinations.map((dest) => {
+          let rowTotalP = 0;
+          let rowTotalC = 0;
+          const cells = columns.map((bus, colIdx) => {
+            let p = 0;
+            let c = 0;
+            (bus.rows || []).forEach((r) => {
+              if (r.dest.trim() === dest) {
+                const calc = calcRow(r, bus.commMode || 'rs');
+                p += calc.count;
+                c += calc.rowComm;
+              }
+            });
+            colTotals[colIdx].p += p;
+            colTotals[colIdx].c += c;
+            rowTotalP += p;
+            rowTotalC += c;
+            return { p, c };
+          });
+          grandP += rowTotalP;
+          grandC += rowTotalC;
+          return { dest, cells, rowTotalP, rowTotalC };
+        });
+
+        return { columns, rows, colTotals, grandP, grandC };
+      }
+
+      function renderMatrixAndWholeDay(buses) {
+        const thead = document.getElementById('matrix-thead');
+        const tbody = document.getElementById('matrix-tbody');
+        const tfoot = document.getElementById('matrix-tfoot');
+        const forceAll = matrixViewMode === 'all';
+
+        if (!forceAll && !buses.length) {
+          thead.innerHTML = '';
+          tfoot.innerHTML = '';
+          tbody.innerHTML = '<tr><td style="text-align:center; padding:24px; color:var(--text-secondary);">No dispatched buses for this date. Toggle "Show All Times" to inspect the full register.</td></tr>';
+        } else {
+          const m = buildMatrixData(buses, forceAll);
+          const r1 = `<th class="sticky-col" rowspan="3">Destination (English + اردو)</th>` +
+            m.columns.map((b) => `<th colspan="2">${escapeHtml(b.timeLabel)} (${b.route})</th>`).join('') +
+            `<th colspan="2" rowspan="2">Total</th>`;
+          const r2 = m.columns.map((b) => `<th colspan="2" style="color:var(--cyan); font-weight:700;">${b.vehicleNo === '—' ? '—' : 'Bus ' + escapeHtml(b.vehicleNo)}</th>`).join('');
+          const r3 = m.columns.map(() => '<th>P</th><th>C</th>').join('') + '<th>Total P</th><th>Total C</th>';
+          thead.innerHTML = `<tr>${r1}</tr><tr>${r2}</tr><tr>${r3}</tr>`;
+
+          tbody.innerHTML = m.rows.map((r) => `
+            <tr>
+              <td class="sticky-col">${escapeHtml(r.dest)}</td>
+              ${r.cells.map((cell) => `<td class="mono">${cell.p || ''}</td><td class="mono text-amber">${cell.c ? Math.round(cell.c).toLocaleString('en-PK') : ''}</td>`).join('')}
+              <td class="mono text-cyan">${r.rowTotalP || 0}</td>
+              <td class="mono text-amber">${Math.round(r.rowTotalC).toLocaleString('en-PK')}</td>
+            </tr>
+          `).join('');
+
+          tfoot.innerHTML = `
+            <tr>
+              <td class="sticky-col">Grand Total</td>
+              ${m.colTotals.map((t) => `<td class="mono text-cyan">${t.p || 0}</td><td class="mono text-amber">${Math.round(t.c).toLocaleString('en-PK')}</td>`).join('')}
+              <td class="mono text-cyan">${m.grandP}</td>
+              <td class="mono text-amber">${Math.round(m.grandC).toLocaleString('en-PK')}</td>
+            </tr>
+          `;
+        }
+
+        // Destination-wise whole-day table
+        const map = new Map();
+        buses.forEach((b) => {
+          (b.rows || []).forEach((r) => {
+            const k = r.dest.trim();
+            const c = calcRow(r, b.commMode || 'rs');
+            const prev = map.get(k) || { pax: 0, cash: 0, comm: 0 };
+            prev.pax += c.count;
+            prev.cash += c.rowCash;
+            prev.comm += c.rowComm;
+            map.set(k, prev);
+          });
+        });
+
+        const wdBody = document.getElementById('whole-day-dest-tbody');
+        const wdFoot = document.getElementById('whole-day-dest-tfoot');
+        if (!map.size) {
+          wdBody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-secondary);">No data yet for this date.</td></tr>';
+          wdFoot.innerHTML = '';
+          return;
+        }
+        let gPax = 0, gCash = 0, gComm = 0;
+        wdBody.innerHTML = Array.from(map.entries()).map(([dest, v]) => {
+          gPax += v.pax; gCash += v.cash; gComm += v.comm;
+          return `
+            <tr>
+              <td><strong>${escapeHtml(dest)}</strong></td>
+              <td class="mono text-cyan">${v.pax}</td>
+              <td class="mono text-emerald">${formatRs(v.cash)}</td>
+              <td class="mono text-amber">${formatRs(v.comm)}</td>
+              <td class="mono">${formatRs(v.cash - v.comm)}</td>
+            </tr>
+          `;
+        }).join('');
+        wdFoot.innerHTML = `
+          <tr>
+            <td>Grand Total</td>
+            <td class="mono text-cyan">${gPax}</td>
+            <td class="mono text-emerald">${formatRs(gCash)}</td>
+            <td class="mono text-amber">${formatRs(gComm)}</td>
+            <td class="mono">${formatRs(gCash - gComm)}</td>
+          </tr>
+        `;
+      }
+
+      function renderAll() {
+        const buses = getDayBuses();
+        renderKPIs(buses);
+        renderScheduleBoard();
+        renderBusCards(buses);
+        renderMatrixAndWholeDay(buses);
+        renderHistoryCards();
+      }
+
+      /* =====================================================================
+         8. HISTORY PANEL & MODALS
+         ===================================================================== */
+      function renderHistoryCards() {
+        const grid = document.getElementById('history-cards-grid');
+        const from = document.getElementById('hist-from').value;
+        const to = document.getElementById('hist-to').value;
+        const busQ = document.getElementById('hist-bus').value.trim().toLowerCase();
+        const tdb = getTerminalDB();
+
+        const dates = Object.keys(tdb).sort().reverse().filter((d) => {
+          if (from && d < from) return false;
+          if (to && d > to) return false;
+          const list = tdb[d] || [];
+          if (!list.length) return false;
+          if (busQ && !list.some((b) => String(b.vehicleNo || '').toLowerCase().includes(busQ))) return false;
+          return true;
+        });
+
+        if (!dates.length) {
+          grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">No matching saved dates found for <strong>${escapeHtml(getTerminalName())}</strong>.</div>`;
+          return;
+        }
+        grid.innerHTML = dates.map((d) => {
+          const list = tdb[d] || [];
+          let pax = 0, cash = 0, comm = 0;
+          list.forEach((b) => {
+            const t = calcBusTotals(b);
+            pax += t.pax; cash += t.cash; comm += t.comm;
+          });
+          return `
+            <div class="history-date-card ${d === activeDate ? 'active-date' : ''}" data-date="${d}">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <strong>📅 ${d}</strong>
+                <span class="badge badge-m">${list.length} Bus</span>
+              </div>
+              <div style="font-size:0.78rem; color:var(--text-secondary); display:grid; gap:2px;">
+                <span>Passengers: <strong class="text-cyan">${pax}</strong></span>
+                <span>Cash: <strong class="text-emerald">${formatRs(cash)}</strong></span>
+                <span>Commission: <strong class="text-amber">${formatRs(comm)}</strong></span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        grid.querySelectorAll('.history-date-card').forEach((card) => {
+          card.addEventListener('click', () => {
+            activeDate = card.dataset.date;
+            activeDateInput.value = activeDate;
+            renderAll();
+            showToast(`Loaded records for ${activeDate}`);
+          });
+        });
+      }
+
+      function renderFareChartModal() {
+        const makeRows = (region) => FARE_CHART.filter((f) => f.region === region).map((f) => `
+          <tr>
+            <td><strong>${escapeHtml(f.label)}</strong></td>
+            <td class="mono">${f.Executive ? formatRs(f.Executive) : '<span class="fare-na">—</span>'}</td>
+            <td class="mono">${f.Business ? formatRs(f.Business) : '<span class="fare-na">—</span>'}</td>
+            <td class="mono">${f.GT ? formatRs(f.GT) : '<span class="fare-na">—</span>'}</td>
+            <td class="mono">${f.Sleeper ? formatRs(f.Sleeper) : '<span class="fare-na">—</span>'}</td>
+          </tr>
+        `).join('');
+
+        document.getElementById('fare-chart-body').innerHTML = `
+          <div class="fare-section-label"><span>🛣️</span> Punjab Routes (Motorway &amp; G.T. Road)</div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Destination</th><th>Executive</th><th>Business</th><th>GT Road</th><th>Sleeper</th></tr></thead>
+              <tbody>${makeRows('Punjab')}</tbody>
+            </table>
+          </div>
+          <div class="fare-section-label" style="margin-top:18px;"><span>🌊</span> Sindh Routes</div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Destination</th><th>Executive</th><th>Business</th><th>GT Road</th><th>Sleeper</th></tr></thead>
+              <tbody>${makeRows('Sindh')}</tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      function openConfirm(title, message, onOk) {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        pendingConfirm = onOk;
+        document.getElementById('confirm-modal').classList.add('open');
+      }
+
+      /* =====================================================================
+         9. EXPORTS: EXCEL (.xlsx), MATRIX CSV & SMART 2-PAGE PDF
+         ===================================================================== */
+      function exportExcel() {
+        const buses = getDayBuses();
+        const forceAll = matrixViewMode === 'all';
+        if (!forceAll && !buses.length) {
+          showToast('No bus dispatches to export.', 'warning');
+          return;
+        }
+        if (typeof XLSX === 'undefined') {
+          showToast('SheetJS library not loaded.', 'danger');
+          return;
+        }
+        const m = buildMatrixData(buses, forceAll);
+        const r1 = ['Destination'];
+        const r2 = [''];
+        const r3 = [''];
+        const merges = [{ s: { r: 0, c: 0 }, e: { r: 2, c: 0 } }];
+
+        m.columns.forEach((b, i) => {
+          const c = 1 + i * 2;
+          r1.push(`${b.timeLabel} (${b.route})`, '');
+          r2.push(b.vehicleNo === '—' ? '—' : `Bus ${b.vehicleNo}`, '');
+          r3.push('P', 'C');
+          merges.push({ s: { r: 0, c }, e: { r: 0, c: c + 1 } });
+          merges.push({ s: { r: 1, c }, e: { r: 1, c: c + 1 } });
+        });
+        const tc = 1 + m.columns.length * 2;
+        r1.push('Total', '');
+        r2.push('', '');
+        r3.push('Total P', 'Total C');
+        merges.push({ s: { r: 0, c: tc }, e: { r: 1, c: tc + 1 } });
+
+        const aoa = [r1, r2, r3];
+        m.rows.forEach((r) => {
+          const line = [r.dest];
+          r.cells.forEach((cell) => line.push(cell.p || '', cell.c ? Math.round(cell.c) : ''));
+          line.push(r.rowTotalP, Math.round(r.rowTotalC));
+          aoa.push(line);
+        });
+        const foot = ['Grand Total'];
+        m.colTotals.forEach((t) => foot.push(t.p, Math.round(t.c)));
+        foot.push(m.grandP, Math.round(m.grandC));
+        aoa.push(foot);
+
+        const ws = XLSX.utils.aoa_to_sheet(aoa);
+        ws['!merges'] = merges;
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Dispatch Matrix');
+        XLSX.writeFile(wb, `Rajput_Managers_${getTerminalSlug()}_${activeDate}.xlsx`);
+        showToast(`Excel (.xlsx) downloaded for ${getTerminalName()}!`, 'success');
+      }
+
+      function exportCSV() {
+        const buses = getDayBuses();
+        const forceAll = matrixViewMode === 'all';
+        if (!forceAll && !buses.length) {
+          showToast('No bus dispatches to export.', 'warning');
+          return;
+        }
+        const m = buildMatrixData(buses, forceAll);
+        const csvEsc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const lines = [];
+        lines.push(['Destination', ...m.columns.flatMap((b) => [`${b.timeLabel} (${b.route})`, '']), 'Total', ''].map(csvEsc).join(','));
+        lines.push(['', ...m.columns.flatMap((b) => [b.vehicleNo === '—' ? '—' : `Bus ${b.vehicleNo}`, '']), '', ''].map(csvEsc).join(','));
+        lines.push(['', ...m.columns.flatMap(() => ['P', 'C']), 'Total P', 'Total C'].map(csvEsc).join(','));
+        m.rows.forEach((r) => {
+          lines.push([r.dest, ...r.cells.flatMap((c) => [c.p || '', c.c ? Math.round(c.c) : '']), r.rowTotalP, Math.round(r.rowTotalC)].map(csvEsc).join(','));
+        });
+        lines.push(['Grand Total', ...m.colTotals.flatMap((t) => [t.p, Math.round(t.c)]), m.grandP, Math.round(m.grandC)].map(csvEsc).join(','));
+
+        const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `Rajput_Managers_${getTerminalSlug()}_Matrix_${activeDate}.csv`;
+        a.click();
+        showToast(`Matrix CSV downloaded for ${getTerminalName()}!`, 'success');
+      }
+
+      function downloadPDF() {
+        const buses = getDayBuses();
+        const forceAll = matrixViewMode === 'all';
+        if (!forceAll && !buses.length) {
+          showToast('No bus dispatches to export.', 'warning');
+          return;
+        }
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          showToast('jsPDF library not loaded.', 'danger');
+          return;
+        }
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
+        const m = buildMatrixData(buses, forceAll);
+
+        let totalPax = 0, totalCash = 0, totalComm = 0;
+        buses.forEach((b) => {
+          const t = calcBusTotals(b);
+          totalPax += t.pax; totalCash += t.cash; totalComm += t.comm;
+        });
+        const cleanEn = (s) => String(s || '').replace(/\s*\([^\)]*\)\s*/g, '').trim() || s;
+
+        function drawChunk(startIdx, endIdx, includeTotals, subtitle, startY) {
+          const slice = m.columns.slice(startIdx, endIdx);
+          const h1 = [{ content: 'Destination', rowSpan: 3, styles: { valign: 'middle', halign: 'left', fillColor: [15, 23, 42] } }];
+          const h2 = [];
+          const h3 = [];
+          slice.forEach((b) => {
+            h1.push({ content: `${b.timeLabel} (${b.route})`, colSpan: 2, styles: { halign: 'center', fillColor: [8, 145, 178] } });
+            h2.push({ content: b.vehicleNo === '—' ? '—' : `Bus ${b.vehicleNo}`, colSpan: 2, styles: { halign: 'center', fillColor: [30, 41, 59] } });
+            h3.push('P', 'C');
+          });
+          if (includeTotals) {
+            h1.push({ content: 'Total', colSpan: 2, rowSpan: 2, styles: { halign: 'center', valign: 'middle', fillColor: [16, 185, 129] } });
+            h3.push('Total P', 'Total C');
+          }
+          const body = m.rows.map((r) => [
+            cleanEn(r.dest),
+            ...r.cells.slice(startIdx, endIdx).flatMap((c) => [c.p || '', c.c ? Math.round(c.c).toLocaleString('en-PK') : '']),
+            ...(includeTotals ? [r.rowTotalP, Math.round(r.rowTotalC).toLocaleString('en-PK')] : [])
+          ]);
+          const foot = [
+            'Grand Total',
+            ...m.colTotals.slice(startIdx, endIdx).flatMap((t) => [t.p, Math.round(t.c).toLocaleString('en-PK')]),
+            ...(includeTotals ? [m.grandP, Math.round(m.grandC).toLocaleString('en-PK')] : [])
+          ];
+          if (subtitle) {
+            doc.setFontSize(9.5);
+            doc.setTextColor(71, 85, 105);
+            doc.text(subtitle, 40, startY - 6);
+          }
+          doc.autoTable({
+            startY,
+            head: [h1, h2, h3],
+            body,
+            foot: [foot],
+            theme: 'grid',
+            styles: { fontSize: 7.2, halign: 'center', cellPadding: 3 },
+            columnStyles: { 0: { halign: 'left', fontStyle: 'bold', cellWidth: 96 } },
+            headStyles: { textColor: [255, 255, 255], fontStyle: 'bold' },
+            footStyles: { fillColor: [226, 232, 240], textColor: [15, 23, 42], fontStyle: 'bold' }
+          });
+        }
+
+        doc.setFontSize(16);
+        doc.setTextColor(15, 23, 42);
+        doc.text(`RAJPUT MANAGERS — ${getTerminalName()} Daily Dispatch Report`, 40, 36);
+        doc.setFontSize(9.5);
+        doc.setTextColor(71, 85, 105);
+        doc.text(`Terminal: ${getTerminalName()}   |   Date: ${activeDate}   |   Buses: ${buses.length}   |   Pax: ${totalPax}   |   Cash: Rs. ${Math.round(totalCash).toLocaleString('en-PK')}   |   Commission: Rs. ${Math.round(totalComm).toLocaleString('en-PK')}`, 40, 52);
+
+        if (m.columns.length > 9) {
+          drawChunk(0, 9, false, 'Part 1 of 2 — Morning / Afternoon Departures', 76);
+          doc.addPage('a4', 'landscape');
+          doc.setFontSize(14);
+          doc.setTextColor(15, 23, 42);
+          doc.text(`RAJPUT MANAGERS — ${getTerminalName()} | ${activeDate} (Continued)`, 40, 36);
+          drawChunk(9, m.columns.length, true, 'Part 2 of 2 — Evening / Night Departures & Grand Totals', 62);
+        } else {
+          drawChunk(0, m.columns.length, true, '', 70);
+        }
+
+        doc.save(`Rajput_Managers_${getTerminalSlug()}_Report_${activeDate}.pdf`);
+        showToast(`PDF Report downloaded for ${getTerminalName()}!`, 'success');
+      }
+
+      /* =====================================================================
+         10. EVENT WIRING
+         ===================================================================== */
+      activeTerminalSelect.addEventListener('change', () => {
+        activeTerminal = activeTerminalSelect.value;
+        activeTerminalSubtitle.textContent = `Terminal: ${getTerminalName()} • Dispatch & Commission Dashboard`;
+        resetFormRows();
+        renderAll();
+        showToast(`Switched to ${getTerminalName()} terminal.`, 'info');
+      });
+
+      activeDateInput.addEventListener('change', () => {
+        activeDate = activeDateInput.value || getTodayISO();
+        renderAll();
+      });
+      document.getElementById('btn-jump-today').addEventListener('click', () => {
+        activeDate = getTodayISO();
+        activeDateInput.value = activeDate;
+        renderAll();
+      });
+      document.getElementById('btn-open-fare-chart').addEventListener('click', () => {
+        renderFareChartModal();
+        document.getElementById('fare-chart-modal').classList.add('open');
+      });
+      document.getElementById('btn-close-fare-chart').addEventListener('click', () => {
+        document.getElementById('fare-chart-modal').classList.remove('open');
+      });
+      document.getElementById('fare-chart-modal').addEventListener('click', (ev) => {
+        if (ev.target.id === 'fare-chart-modal') ev.target.classList.remove('open');
+      });
+
+      document.getElementById('btn-toggle-history').addEventListener('click', () => {
+        document.getElementById('history-panel').classList.toggle('open');
+        renderHistoryCards();
+      });
+      document.getElementById('btn-close-history').addEventListener('click', () => {
+        document.getElementById('history-panel').classList.remove('open');
+      });
+      document.getElementById('hist-from').addEventListener('change', renderHistoryCards);
+      document.getElementById('hist-to').addEventListener('change', renderHistoryCards);
+      document.getElementById('hist-bus').addEventListener('input', renderHistoryCards);
+      document.getElementById('btn-hist-reset').addEventListener('click', () => {
+        document.getElementById('hist-from').value = '';
+        document.getElementById('hist-to').value = '';
+        document.getElementById('hist-bus').value = '';
+        renderHistoryCards();
+      });
+
+      document.getElementById('btn-export-xlsx').addEventListener('click', exportExcel);
+      document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+      document.getElementById('btn-download-pdf').addEventListener('click', downloadPDF);
+      document.getElementById('btn-clear-day').addEventListener('click', () => {
+        openConfirm('Clear Day Records', `Delete all saved bus dispatches for ${getTerminalName()} on ${activeDate}?`, () => {
+          const tdb = getTerminalDB();
+          delete tdb[activeDate];
+          saveDB();
+          clearDayInSupabase();
+          renderAll();
+          showToast(`Cleared all records for ${getTerminalName()} (${activeDate}).`, 'warning');
+        });
+      });
+
+      document.getElementById('confirm-cancel').addEventListener('click', () => {
+        document.getElementById('confirm-modal').classList.remove('open');
+        pendingConfirm = null;
+      });
+      document.getElementById('confirm-ok').addEventListener('click', () => {
+        document.getElementById('confirm-modal').classList.remove('open');
+        if (typeof pendingConfirm === 'function') pendingConfirm();
+        pendingConfirm = null;
+      });
+
+      document.getElementById('schedule-filter-pills').addEventListener('click', (ev) => {
+        const pill = ev.target.closest('.filter-pill');
+        if (!pill) return;
+        activeScheduleFilter = pill.dataset.filter;
+        document.querySelectorAll('#schedule-filter-pills .filter-pill').forEach((p) => p.classList.toggle('active', p === pill));
+        renderScheduleBoard();
+      });
+
+      document.getElementById('matrix-mode-toggle').addEventListener('click', (ev) => {
+        const pill = ev.target.closest('.filter-pill');
+        if (!pill) return;
+        matrixViewMode = pill.dataset.matrixMode;
+        document.querySelectorAll('#matrix-mode-toggle .filter-pill').forEach((p) => p.classList.toggle('active', p === pill));
+        renderMatrixAndWholeDay(getDayBuses());
+      });
+
+      slotSelect.addEventListener('change', () => selectSlot(slotSelect.value));
+      routeTypeSelect.addEventListener('change', () => {
+        const route = routeTypeSelect.value;
+        updateRouteBadge(route);
+        if (route === 'GT') {
+          busClassSelect.value = 'GT';
+        } else if (busClassSelect.value === 'GT') {
+          busClassSelect.value = 'Executive';
+        }
+        destRowsTbody.querySelectorAll('.dest-row').forEach((tr) => applyAutoFareToRow(tr, true));
+        showToast(`Fares refreshed for ${route === 'GT' ? 'GT Road' : 'Motorway'} (${busClassSelect.value}).`);
+      });
+      busClassSelect.addEventListener('change', () => {
+        destRowsTbody.querySelectorAll('.dest-row').forEach((tr) => applyAutoFareToRow(tr, true));
+        showToast(`Fares updated for ${busClassSelect.value} class.`);
+      });
+      busTargetPaxInput.addEventListener('input', updateFormTotals);
+      modeRsBtn.addEventListener('click', () => setCommMode('rs'));
+      modePctBtn.addEventListener('click', () => setCommMode('pct'));
+      document.getElementById('btn-add-dest-row').addEventListener('click', () => addDestRow({ dest: '', count: 1, farePerPax: '', commValue: commMode === 'pct' ? 10 : 200 }));
+      document.getElementById('btn-reset-form').addEventListener('click', resetFormRows);
+
+      /* Mark current slot as NILL (No Passengers) */
+      document.getElementById('btn-mark-nill').addEventListener('click', () => {
+        const slot = getSlotById(slotSelect.value);
+        const vehicleNo = busNumberInput.value.trim() || 'NILL';
+        const busObj = {
+          id: editingBusId || 'bus-' + Date.now(),
+          slotId: slot.id,
+          timeLabel: slot.time,
+          route: routeTypeSelect.value,
+          busClass: busClassSelect.value,
+          vehicleNo,
+          targetPax: 0,
+          commMode: 'rs',
+          isNill: true,
+          rows: []
+        };
+        const tdb = getTerminalDB();
+        if (!Array.isArray(tdb[activeDate])) tdb[activeDate] = [];
+        if (editingBusId) {
+          const idx = tdb[activeDate].findIndex((b) => b.id === editingBusId);
+          if (idx >= 0) tdb[activeDate][idx] = busObj;
+        } else {
+          tdb[activeDate].push(busObj);
+        }
+        saveDB();
+        upsertBusToSupabase(busObj);
+        resetFormRows();
+        renderAll();
+        showToast(`Marked ${slot.time} (${busObj.route}) as NILL — No Passengers.`, 'info');
+      });
+
+      /* Manager Login / Logout Gate */
+      const loginOverlay = document.getElementById('login-overlay');
+      const loginForm = document.getElementById('login-form');
+      const loginError = document.getElementById('login-error');
+
+      function checkAuth() {
+        const isLoggedIn = sessionStorage.getItem(AUTH_SESSION_KEY) === '1';
+        loginOverlay.classList.toggle('hidden', isLoggedIn);
+      }
+
+      loginForm.addEventListener('submit', (ev) => {
+        ev.preventDefault();
+        const u = document.getElementById('login-user').value.trim().toLowerCase();
+        const p = document.getElementById('login-pass').value;
+        if (AUTH_USERS[u] && AUTH_USERS[u] === p) {
+          sessionStorage.setItem(AUTH_SESSION_KEY, '1');
+          loginError.textContent = '';
+          loginForm.reset();
+          checkAuth();
+          showToast(`Welcome back, ${u}!`, 'success');
+        } else {
+          loginError.textContent = 'Invalid username or password. Please try again.';
+        }
+      });
+
+      document.getElementById('btn-logout').addEventListener('click', () => {
+        sessionStorage.removeItem(AUTH_SESSION_KEY);
+        checkAuth();
+        showToast('Logged out successfully.', 'info');
+      });
+
+      /* Boot */
+      loadDB();
+      initControls();
+      renderAll();
+      checkAuth();
+      syncFromSupabase();
+    })();
+  </script>
+</body>
+</html>
